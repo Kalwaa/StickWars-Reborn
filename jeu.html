@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Stick War</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #222; color: white; }
+        canvas { background: #e0e0e0; border: 3px solid #fff; display: block; margin: 10px auto; }
+        button { padding: 10px 20px; font-size: 16px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>Mini Stick War</h1>
+    <div>Or: <span id="gold">50</span> | Statue Alliée: <span id="playerHP">100</span> HP | Statue Ennemie: <span id="enemyHP">100</span> HP</div>
+    
+    <canvas id="gameCanvas" width="800" height="200"></canvas>
+    
+    <div>
+        <button onclick="spawnUnit('player')">Recruter Guerrier (20 Or)</button>
+    </div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let gold = 50;
+let playerHP = 100;
+let enemyHP = 100;
+let units = [];
+
+// Gain d'or automatique
+setInterval(() => { gold += 5; updateUI(); }, 1000);
+
+// Apparition ennemie automatique
+setInterval(() => { spawnUnit('enemy'); }, 4000);
+
+function updateUI() {
+    document.getElementById('gold').innerText = gold;
+    document.getElementById('playerHP').innerText = playerHP;
+    document.getElementById('enemyHP').innerText = enemyHP;
+}
+
+function spawnUnit(team) {
+    if (team === 'player') {
+        if (gold < 20) return;
+        gold -= 20;
+        units.push({ x: 50, team: 'player', hp: 20, speed: 1.5 });
+    } else {
+        units.push({ x: 750, team: 'enemy', hp: 20, speed: -1.5 });
+    }
+    updateUI();
+}
+
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Dessiner les bases
+    ctx.fillStyle = "blue"; ctx.fillRect(0, 50, 30, 100);
+    ctx.fillStyle = "red"; ctx.fillRect(770, 50, 30, 100);
+
+    // Mettre à jour et dessiner les unités
+    for (let i = 0; i < units.length; i++) {
+        let u = units[i];
+        let fighting = false;
+
+        // Détecter le combat entre unités
+        for (let j = 0; j < units.length; j++) {
+            let other = units[j];
+            if (u.team !== other.team && Math.abs(u.x - other.x) < 20) {
+                fighting = true;
+                other.hp -= 0.1; // S'attaquent mutuellement
+            }
+        }
+
+        // Avancer si personne en face
+        if (!fighting) {
+            u.x += u.speed;
+        }
+
+        // Attaquer la base ennemie
+        if (u.team === 'player' && u.x >= 770) { enemyHP -= 0.1; }
+        if (u.team === 'enemy' && u.x <= 30) { playerHP -= 0.1; }
+
+        // Dessiner le stickman (simplifié en cercle)
+        ctx.fillStyle = u.team === 'player' ? 'blue' : 'red';
+        ctx.beginPath();
+        ctx.arc(u.x, 150, 10, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Retirer les unités mortes
+    units = units.filter(u => u.hp > 0);
+    updateUI();
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
